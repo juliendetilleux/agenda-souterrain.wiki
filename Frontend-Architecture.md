@@ -1,0 +1,128 @@
+# Frontend Architecture
+
+The frontend is a **React 18 + TypeScript** SPA built with **Vite** and styled with **TailwindCSS**.
+
+---
+
+## Entry Point (`main.tsx`)
+
+1. Sets up **React Query** (QueryClient) with 5 min stale time, 1 retry
+2. Registers the **Service Worker** (`/sw.js`) for PWA
+3. Clears legacy localStorage auth data
+4. Renders `<App />` wrapped in `QueryClientProvider`
+
+---
+
+## Application Shell (`App.tsx`)
+
+### Initialization
+- Calls `authApi.getMe()` on mount → syncs to `useAuthStore`
+- Captures `beforeinstallprompt` event → `usePwaStore`
+- Detects standalone mode (installed PWA)
+
+### Token Refresh
+- **Proactive refresh** every 13 minutes (before 15 min access token expiry)
+- **Visibility-based refresh** when tab becomes visible
+- On failure: automatic logout
+
+### Routing (React Router v6)
+
+| Path | Component | Auth |
+|------|-----------|------|
+| `/` | HomePage | Optional |
+| `/login` | LoginPage | Public |
+| `/register` | RegisterPage | Public |
+| `/verify-email` | VerifyEmailPage | Public |
+| `/forgot-password` | ForgotPasswordPage | Public |
+| `/reset-password` | ResetPasswordPage | Public |
+| `/new` | CreateCalendarPage | Superadmin |
+| `/c/:slug` | CalendarPage | Optional (respects permissions) |
+| `/c/:slug/settings` | SettingsPage | Admin |
+| `/privacy` | PrivacyPage | Public |
+
+---
+
+## State Management
+
+### Zustand Stores
+
+#### `authStore`
+- `user`, `isAuthenticated`, `isLoading`
+- Persists user to localStorage
+- Hydrated on app load
+
+#### `calendarStore`
+- `visibleSubCalendarIds` — filtered sub-calendars
+- `currentView` — FullCalendar view (month/week/day/list/year)
+- `currentDate` — current date position
+- `accessToken` — public link token (`?token=...`)
+- `effectivePermission` — resolved permission for current user
+- `isOwner` — whether current user owns the calendar
+- `selectedTagFilters` — active tag filters
+- `sidebarOpen` — mobile drawer state
+
+#### `pwaStore`
+- `deferredPrompt` — captured install prompt event
+- `dismissed` — user dismissed install banner
+- `isStandalone` — app running as installed PWA
+
+---
+
+## API Client (`api/client.ts`)
+
+### Axios Instance
+- Base URL: `VITE_API_URL` or `/v1`
+- Credentials: `withCredentials: true` (sends cookies)
+- Timeout: 15 seconds
+
+### Request Interceptor
+- Adds `X-CSRF-Token` header from cookie for state-changing requests
+- Appends `?token=` query param for public link access
+
+### Response Interceptor (Auto-Refresh)
+1. On **401 response** → attempt token refresh via `/auth/refresh`
+2. Queue pending requests while refresh is in progress
+3. On refresh success → retry all queued requests
+4. On refresh failure → logout user
+5. Skip refresh for auth endpoints (`/login`, `/register`, `/refresh`)
+
+---
+
+## Key Libraries
+
+| Library | Purpose |
+|---------|---------|
+| **FullCalendar** | Calendar UI (month, week, day, list, multi-month views) |
+| **React Query v5** | Server-state caching, auto-refetch, optimistic updates |
+| **Zustand v5** | Lightweight client state management |
+| **Axios** | HTTP client with interceptors |
+| **react-hot-toast** | Toast notifications |
+| **Leaflet** | Interactive maps for event locations |
+| **Lucide React** | Icon library |
+| **i18next** | Internationalization (fr, en, nl, de) |
+| **date-fns** | Date formatting and manipulation |
+| **rrule** | Recurrence rule parsing (RFC 5545) |
+
+---
+
+## Component Organization
+
+```
+components/
+├── Calendar/          # FullCalendar wrapper, event rendering, navigation
+├── Event/             # Event modal (create/edit), detail view, signup UI
+├── Settings/          # Calendar settings tabs, access controls
+├── Sidebar/           # Sub-calendar list with toggles, tag filters
+├── SubCalendar/       # Sub-calendar CRUD with color picker
+└── ui/                # ErrorBoundary, VerificationBanner, InstallPrompt,
+                       # modals, form inputs, dropdown menus
+```
+
+---
+
+## Custom Hooks
+
+| Hook | Purpose |
+|------|---------|
+| `useAutoTranslate` | Translates event data when calendar language changes |
+| `useConfirm` | Modal confirmation dialog for destructive actions |
