@@ -68,16 +68,26 @@ Authentication uses **JWT tokens** stored in **HTTP-only cookies** with **CSRF p
 ```
 
 ### Proactive Token Refresh (Frontend)
-1. Every **13 minutes**, the frontend calls `/auth/refresh`
-2. Also refreshes on **tab visibility change** (user returns to tab)
-3. On refresh failure → automatic logout
+1. Every **13 minutes**, the frontend calls `authApi.getMe()` to keep the session alive
+2. Also calls `getMe()` on **tab visibility change** (user returns to tab)
+3. Both proactive refresh and React Query refetches flow through the **same API client interceptor**, which uses a single `isRefreshing` flag to coordinate token refresh
+4. On refresh failure → automatic logout
 
-### Auto-Refresh Interceptor
+> **Design note (v1.7.4):** The proactive refresh uses `authApi.getMe()` (not direct `POST /auth/refresh`) so that all 401 handling is unified through the API client's interceptor. This prevents race conditions where two parallel refresh calls could conflict, since the backend rotates both tokens on each `/auth/refresh` call.
+
+### Auto-Refresh Interceptor (`api/client.ts`)
 - Axios response interceptor catches **401 errors**
+- Uses a single `isRefreshing` flag to deduplicate refresh calls
 - Queues pending requests during refresh
 - Retries all queued requests on success
 - Logs out on failure
 - Skips auth endpoints to avoid infinite loops
+
+### Auth State Persistence
+- `authStore` persists `user` to `localStorage` (`auth-user` key) on every `setUser()` call
+- On app load, the store hydrates from localStorage → `isAuthenticated: !!storedUser`, `isLoading: !storedUser`
+- If a cached user exists, the app renders immediately (no loading spinner) while `getMe()` validates the session in the background
+- If `getMe()` fails and no cached user exists → logout; if cached user exists → keep session alive (resilient to transient network errors)
 
 ---
 

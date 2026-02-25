@@ -21,9 +21,10 @@ The frontend is a **React 18 + TypeScript** SPA built with **Vite** and styled w
 - Detects standalone mode (installed PWA)
 
 ### Token Refresh
-- **Proactive refresh** every 13 minutes (before 15 min access token expiry)
-- **Visibility-based refresh** when tab becomes visible
-- On failure: automatic logout
+- **Proactive refresh** every 13 minutes via `authApi.getMe()` (routed through the API client interceptor)
+- **Visibility-based refresh** when tab becomes visible (same `getMe()` path)
+- All refresh calls share the API client's single `isRefreshing` flag — no parallel `/auth/refresh` race conditions
+- On failure: automatic logout (handled by interceptor)
 
 ### Routing (React Router v6)
 
@@ -48,8 +49,8 @@ The frontend is a **React 18 + TypeScript** SPA built with **Vite** and styled w
 
 #### `authStore`
 - `user`, `isAuthenticated`, `isLoading`
-- Persists user to localStorage
-- Hydrated on app load
+- Persists user to `localStorage` (`auth-user`) for instant restore on reload
+- Hydrated on app load: `isLoading: !storedUser` (no spinner if cached user exists)
 
 #### `calendarStore`
 - `visibleSubCalendarIds` — filtered sub-calendars
@@ -66,6 +67,9 @@ The frontend is a **React 18 + TypeScript** SPA built with **Vite** and styled w
 - `dismissed` — user dismissed install banner
 - `isStandalone` — app running as installed PWA
 
+### localStorage Caching Pattern
+Permission data (`my-permission`) is cached in `localStorage` (`perm-{calendarId}` key) and used as React Query `placeholderData` in both `CalendarPage` and `SettingsPage`. This ensures permissions are available instantly on tab restore, preventing "Access Denied" flashes while the API refetches.
+
 ---
 
 ## API Client (`api/client.ts`)
@@ -81,7 +85,7 @@ The frontend is a **React 18 + TypeScript** SPA built with **Vite** and styled w
 
 ### Response Interceptor (Auto-Refresh)
 1. On **401 response** → attempt token refresh via `/auth/refresh`
-2. Queue pending requests while refresh is in progress
+2. Queue pending requests while refresh is in progress (single `isRefreshing` flag)
 3. On refresh success → retry all queued requests
 4. On refresh failure → logout user
 5. Skip refresh for auth endpoints (`/login`, `/register`, `/refresh`)
