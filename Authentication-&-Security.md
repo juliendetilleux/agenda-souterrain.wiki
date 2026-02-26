@@ -11,7 +11,7 @@ Authentication uses **JWT tokens** stored in **HTTP-only cookies** with **CSRF p
 ### Access Token
 - **Expiry**: 15 minutes
 - **Storage**: HTTP-only cookie `access_token`
-- **Payload**: `{sub: user_id, type: "access", exp}`
+- **Payload**: `{sub: user_id, type: "access", iat, exp}`
 - **Also accepted** via `Authorization: Bearer` header (backward compatibility)
 
 ### Refresh Token
@@ -96,16 +96,17 @@ Authentication uses **JWT tokens** stored in **HTTP-only cookies** with **CSRF p
 - **Hashing**: bcrypt with automatic salting
 - **Verification**: Constant-time comparison
 - **Reset flow**: Time-limited token, invalidated after password change via `password_changed_at`
+- **Session invalidation**: `get_current_user` checks `token.iat >= user.password_changed_at` — changing password immediately invalidates all existing sessions
 
 ---
 
 ## Cookie Configuration
 
-| Cookie | HTTP-Only | Secure | SameSite | Domain |
-|--------|-----------|--------|----------|--------|
-| `access_token` | Yes | Configurable | Lax | Configurable |
-| `refresh_token` | Yes | Configurable | Lax | Configurable |
-| `csrf_token` | Yes | Configurable | Lax | Configurable |
+| Cookie | HTTP-Only | Secure | SameSite | Max-Age | Domain |
+|--------|-----------|--------|----------|---------|--------|
+| `access_token` | Yes | Configurable | Lax | 15 min | Configurable |
+| `refresh_token` | Yes | Configurable | Lax | 7/30 days | Configurable |
+| `csrf_token` | **No** (JS-readable) | Configurable | Lax | 7/30 days | Configurable |
 
 - Development: `Secure=false`, no domain restriction
 - Production: `Secure=true`, `Domain=.yourdomain.com`
@@ -165,4 +166,8 @@ Powered by **SlowAPI** middleware.
 - [x] UUID-based stored filenames (prevent traversal)
 - [x] Permission checks on every data access
 - [x] Superadmin via env var only (not DB)
-- [x] Token invalidation on password change
+- [x] Token invalidation on password change (`iat` vs `password_changed_at`)
+- [x] LIKE/ILIKE wildcard escaping in search queries
+- [x] Magic bytes validation on file uploads (not client MIME)
+- [x] Generic error messages on registration (anti-enumeration)
+- [x] Short-lived access_token cookie (max_age = 15 min)

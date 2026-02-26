@@ -81,12 +81,20 @@ GET /uploads/{stored_filename}
 }
 ```
 
+### MIME Validation
+
+**Two-stage validation** (v1.8.0):
+1. **Magic bytes detection**: The server reads the first bytes of the uploaded file to determine the real MIME type (not the client-provided `Content-Type` header)
+2. **Whitelist check**: The detected MIME type must be in the allowed set
+
+Supported magic signatures: JPEG (`FF D8 FF`), PNG (`89 50 4E 47`), GIF (`47 49 46`), WebP (`RIFF...WEBP`), PDF (`%PDF`), ZIP/Office (`PK`), 7z.
+
+For ZIP-based formats (.docx, .xlsx), the client `Content-Type` refines the detected type. For text files (CSV vs plain text), the same refinement applies.
+
 ### Allowed MIME Types
-Common document, image, and media types are whitelisted including:
-- Documents: PDF, Word, Excel, PowerPoint, text
-- Images: JPEG, PNG, GIF, WebP, SVG
-- Audio/Video: MP3, MP4, WAV, WebM
-- Archives: ZIP
+- Documents: PDF, Word (.doc, .docx), Excel (.xls, .xlsx), text, CSV
+- Images: JPEG, PNG, GIF, WebP
+- Archives: ZIP, 7z
 
 ---
 
