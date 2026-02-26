@@ -7,7 +7,7 @@ The frontend is a **React 18 + TypeScript** SPA built with **Vite** and styled w
 ## Entry Point (`main.tsx`)
 
 1. Sets up **React Query** (QueryClient) with 5 min stale time, 1 retry
-2. Registers the **Service Worker** (`/sw.js`) for PWA
+2. **Service Worker** registered automatically by `vite-plugin-pwa` (Workbox precaching + runtime API cache)
 3. Clears legacy localStorage auth data
 4. Renders `<App />` wrapped in `QueryClientProvider`
 
@@ -63,7 +63,7 @@ The frontend is a **React 18 + TypeScript** SPA built with **Vite** and styled w
 - `isOwner` — whether current user owns the calendar
 - `selectedTagFilters` — active tag filters
 - `sidebarOpen` — mobile drawer state
-- `resetFilters()` — resets all transient state (tag filters, sub-calendar visibility, permission, sidebar) when navigating between calendars
+- `resetFilters()` — resets UI-only state (tag filters, sub-calendar visibility, sidebar) when navigating between calendars. Does NOT reset `effectivePermission` or `isOwner` (fixed in v1.9.0 — prevents permission loss after background return)
 
 #### `pwaStore`
 - `deferredPrompt` — captured install prompt event
@@ -121,7 +121,7 @@ components/
 ├── Settings/          # Calendar settings tabs, access controls
 ├── Sidebar/           # Sub-calendar list with toggles, tag filters
 ├── SubCalendar/       # Sub-calendar CRUD with color picker
-└── ui/                # ErrorBoundary, VerificationBanner, InstallPrompt,
+└── ui/                # ErrorBoundary (i18n, soft retry), VerificationBanner, InstallPrompt,
                        # modals, form inputs, dropdown menus
 ```
 
@@ -131,12 +131,13 @@ components/
 
 - **`fcEvents`** memoized with `useMemo` — recomputed only when events, filters, sub-calendars, or language change
 - **`renderEventContent`** and **`eventDidMount`** stabilized with `useCallback` — prevents FullCalendar from re-rendering all events on every parent render
-- **Permission changes** no longer remount FullCalendar — `useEffect` calls `api.setOption('selectable'/'editable')` instead of `key={effectivePermission}`
+- **Permission changes** handled via JSX props `selectable` and `editable` on FullCalendar (no imperative `useEffect` needed)
 - **LocationPicker** (Leaflet, ~153kB) is lazy-loaded via `React.lazy()` in EventModal
 
 ## EventModal UX
 
 - **Dirty check**: detects unsaved changes and shows `window.confirm()` on close (Escape key, X button, Cancel button)
+- **Inline validation** (v1.9.0): title maxLength 500, notes maxLength 10000 with character counters near limits
 - **Global error toast**: `QueryCache.onError` in `main.tsx` shows a toast for background refetch failures (when data was previously loaded)
 
 ---

@@ -251,6 +251,7 @@ PostgreSQL 15 with async SQLAlchemy ORM. All IDs are UUIDs.
 - `calendars.slug` (unique)
 - `events.sub_calendar_id`
 - `events.start_dt`, `events.end_dt` (range queries)
+- `events.title`, `events.location`, `events.notes` — GIN trigram indexes (`pg_trgm`) for ILIKE search acceleration (v1.9.0)
 - `event_comments.event_id`
 - `event_attachments.event_id`
 - `access_links.token` (unique)

@@ -12,9 +12,10 @@ The FastAPI app initializes with:
 2. **CORS Middleware** — Allows `FRONTEND_URL` origin with credentials
 3. **GZip Middleware** — Compresses responses >500 bytes
 4. **CSRF Middleware** — Validates tokens on state-changing requests
-5. **Rate Limiting** — SlowAPI per-endpoint limits
-6. **Router Registration** — All API routes under `/v1/` prefix
-7. **Static Files** — Serves uploaded files at `/uploads/`
+5. **Security Headers** — X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy
+6. **Rate Limiting** — SlowAPI per-endpoint limits
+7. **Router Registration** — All API routes under `/v1/` prefix
+8. **Static Files** — Serves uploaded files at `/uploads/`
 
 ---
 
@@ -28,7 +29,7 @@ The FastAPI app initializes with:
 
 ### Migrations (Alembic)
 - Auto-run on startup via `start.sh`
-- 13 migration versions tracking schema evolution
+- 15 migration versions tracking schema evolution
 - Command: `alembic upgrade head`
 
 ---

@@ -171,3 +171,17 @@ Powered by **SlowAPI** middleware.
 - [x] Magic bytes validation on file uploads (not client MIME)
 - [x] Generic error messages on registration (anti-enumeration)
 - [x] Short-lived access_token cookie (max_age = 15 min)
+- [x] Security headers (X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy)
+
+## Security Headers (v1.9.0)
+
+All API responses include the following security headers via `SecurityHeadersMiddleware`:
+
+| Header | Value | Purpose |
+|--------|-------|---------|
+| `X-Content-Type-Options` | `nosniff` | Prevents MIME type sniffing |
+| `X-Frame-Options` | `DENY` | Prevents clickjacking via iframe |
+| `Referrer-Policy` | `strict-origin-when-cross-origin` | Limits referrer leakage |
+| `Permissions-Policy` | `camera=(), microphone=(), geolocation=()` | Disables unnecessary browser APIs |
+
+> **Note:** HSTS is handled by Render/Cloudflare at proxy level. CSP is intentionally omitted due to FullCalendar/Leaflet inline style requirements.

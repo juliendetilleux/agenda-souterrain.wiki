@@ -40,7 +40,7 @@ A user's effective permission is the **highest** from all applicable sources:
 ## Resolution Algorithm
 
 ```python
-def resolve_permission(user, calendar, sub_calendar=None):
+async def get_effective_permission(db, calendar_id, user=None, link_token=None, sub_calendar_id=None):
     # 1. Owner always wins
     if calendar.owner_id == user.id:
         return ADMINISTRATOR
@@ -61,6 +61,9 @@ def resolve_permission(user, calendar, sub_calendar=None):
 
     # 3. Return highest permission
     return max(entry.permission for entry in entries)
+```
+
+> **Performance (v1.9.0):** The resolution uses 2-3 SQL queries instead of 4-6. Owner check uses `SELECT owner_id` (not full object). Direct user grants and group-based grants are merged into a single query via `IN` subquery. Link-based grants add at most 2 queries (only when `link_token` is provided).
 ```
 
 ---
