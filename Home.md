@@ -2,7 +2,7 @@
 
 **Agenda Souterrain** is a collaborative, self-hosted calendar application built with **FastAPI** (Python) and **React** (TypeScript).
 
-> Version: **1.7.1** | License: Private | [Live App](https://agenda-souterrain.pages.dev)
+> Version: **2.0.0** | License: Private | [Live App](https://agenda-souterrain.pages.dev)
 
 ---
 

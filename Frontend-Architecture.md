@@ -118,7 +118,7 @@ Permission data (`my-permission`) is cached in `localStorage` (`perm-{calendarId
 components/
 ├── Calendar/          # FullCalendar wrapper, event rendering, navigation
 ├── Event/             # Event modal (create/edit), detail view, signup UI
-├── Settings/          # Calendar settings tabs, access controls
+├── Settings/          # Calendar settings tabs, access controls, ColoredItemTab<T> generic component
 ├── Sidebar/           # Sub-calendar list with toggles, tag filters
 ├── SubCalendar/       # Sub-calendar CRUD with color picker
 └── ui/                # ErrorBoundary (i18n, soft retry), VerificationBanner, InstallPrompt,
@@ -148,3 +148,32 @@ components/
 |------|---------|
 | `useAutoTranslate` | Translates event data when calendar language changes |
 | `useConfirm` | Modal confirmation dialog for destructive actions |
+
+---
+
+## ColoredItemTab Generic Component (v2.0.0)
+
+`SubCalendarsTab` and `TagsTab` share identical CRUD UI for colored items (list, inline edit, color picker, create form, delete with confirmation). The shared logic is extracted into a generic `ColoredItemTab<T>` component parameterized by:
+
+| Prop | Purpose |
+|------|---------|
+| `queryKey` | React Query cache key (`"subcalendars"` or `"tags"`) |
+| `i18nPrefix` | Translation key prefix (`"subcalendars"` or `"tags"`) |
+| `fetchItems` | API method to list items |
+| `createItem` | API method to create an item |
+| `updateItem` | API method to update an item |
+| `deleteItem` | API method to delete an item |
+
+Each tab is now a ~20-line thin wrapper passing its specific API methods and i18n prefix.
+
+---
+
+## Bundle Analysis (v2.0.0)
+
+`rollup-plugin-visualizer` is available as a dev dependency. Run with:
+
+```bash
+ANALYZE=true npm run build
+```
+
+Generates `dist/stats.html` — an interactive treemap of the production bundle (with gzip sizes).

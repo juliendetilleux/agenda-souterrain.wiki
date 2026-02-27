@@ -50,9 +50,19 @@ npx vitest run --coverage
 ```
 
 ### Test Types
-- **Unit tests**: Utility functions, hooks, store logic
-- **Component tests**: React component rendering
-- **Snapshot tests**: UI consistency
+- **Unit tests**: Utility functions, hooks, store logic (`src/tests/unit.test.ts`)
+- **Component tests** (v2.0.0): React component rendering with `@testing-library/react` + `jsdom` (`src/tests/components/`)
+
+### Component Test Setup
+- **Environment**: `jsdom` (configured in `vite.config.ts`)
+- **Setup file**: `src/tests/setup.ts` — imports `@testing-library/jest-dom/vitest` matchers + cleanup between tests
+- **Libraries**: `@testing-library/react`, `@testing-library/jest-dom`, `@testing-library/user-event`
+
+### Component Test Coverage
+| Component | Tests |
+|-----------|-------|
+| `ErrorBoundary` | Renders children, catches errors, soft retry recovery |
+| `ColoredItemTab` | Fetches and renders items, empty state, form submission |
 
 ---
 
